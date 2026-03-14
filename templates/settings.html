@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% set title = 'LoRA Catalog - Settings' %}
+
+{% block content %}
+<section class="panel panel-wide">
+  <div class="panel-head">
+    <div>
+      <h1>Settings</h1>
+      <p class="muted">Store your CivitAI API key once, choose where user data lives, and make/import zip backups so a Windows reinstall does not wipe your catalog.</p>
+    </div>
+  </div>
+
+  <div class="readonly-grid two">
+    <div class="field block">
+      <span>Current key status</span>
+      <strong>
+        {% if civitai_api_key_exists %}
+          Saved: {{ civitai_api_key_masked }}
+        {% else %}
+          No API key saved yet.
+        {% endif %}
+      </strong>
+    </div>
+    <div class="field block">
+      <span>User data folder</span>
+      <strong id="currentDataDir">{{ user_data_dir }}</strong>
+    </div>
+  </div>
+
+  <form id="settingsForm" class="stack-form" novalidate>
+    <section class="form-section">
+      <h2>CivitAI</h2>
+      <div class="form-grid one">
+        <label>
+          <span>CivitAI API key</span>
+          <input id="civitai_api_key" name="civitai_api_key" type="password" autocomplete="off" placeholder="Paste your CivitAI API key here">
+        </label>
+      </div>
+      <p class="muted">Leave it blank and click save if you want to remove the key.</p>
+    </section>
+
+    <section class="form-section">
+      <h2>User data folder</h2>
+      <p class="muted">Move the catalog database to another drive or folder. Handy when you reinstall Windows or keep your data on D:, E:, or a NAS-synced location.</p>
+      <div class="form-grid one">
+        <label>
+          <span>Selected folder</span>
+          <input id="data_dir" name="data_dir" type="text" value="{{ user_data_dir }}" readonly>
+        </label>
+      </div>
+      <div class="actions top-gap">
+        <button id="browseDataDirBtn" class="button ghost" type="button">Choose folder…</button>
+        <button id="applyDataDirBtn" class="button primary" type="button">Use this folder</button>
+      </div>
+      <p class="muted top-gap">The app copies your current database to the new location and updates the saved config path automatically.</p>
+    </section>
+
+    <section class="form-section">
+      <h2>Backup / Import</h2>
+      <p class="muted">Create a zip backup to any drive you choose, or import a previous backup into the current user data folder.</p>
+      <div class="actions">
+        <button id="createBackupBtn" class="button ghost" type="button">Create backup zip…</button>
+        <button id="importBackupBtn" class="button ghost" type="button">Import backup zip…</button>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="button primary" type="submit">Save settings</button>
+      <a class="button ghost" href="{{ url_for('overview_page') }}">Back to catalog</a>
+    </div>
+  </form>
+</section>
+
+<script src="{{ url_for('static', filename='settings.js') }}"></script>
+{% endblock %}

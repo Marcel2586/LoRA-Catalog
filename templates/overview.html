@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h1>Catalog overview</h1>
+      <p class="muted">Your main working view. Filter, search, export, then click a row for the read-only detail page.</p>
+    </div>
+    <div class="actions">
+      <button id="exportCsvBtn" class="button ghost" type="button">Export CSV</button>
+    </div>
+  </div>
+
+  <div class="filters-grid">
+    <input id="searchInput" type="search" placeholder="Search name, filename, trigger, notes, prompts...">
+    <select id="filterBaseFamily">
+      <option value="">All families</option>
+      {% for family in base_families.keys() %}
+      <option value="{{ family }}">{{ family }}</option>
+      {% endfor %}
+    </select>
+    <select id="filterContentRating">
+      <option value="">All content</option>
+      {% for item in content_options %}
+      <option value="{{ item }}">{{ item }}</option>
+      {% endfor %}
+    </select>
+    <label class="checkbox-wrap"><input type="checkbox" id="filterFavorites"> Favorites only</label>
+    <label class="checkbox-wrap"><input type="checkbox" id="showArchived"> Show archived</label>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat"><span>Total</span><strong id="statTotal">0</strong></div>
+    <div class="stat"><span>Visible</span><strong id="statVisible">0</strong></div>
+    <div class="stat"><span>Favorites</span><strong id="statFavorites">0</strong></div>
+    <div class="stat"><span>NSFW+</span><strong id="statNsfw">0</strong></div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="overview-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Family</th>
+          <th>Version / Variant</th>
+          <th>Type</th>
+          <th>Content</th>
+          <th>LoRA version</th>
+          <th>Source</th>
+        </tr>
+      </thead>
+      <tbody id="overviewTableBody"></tbody>
+    </table>
+  </div>
+</section>
+<script src="{{ url_for('static', filename='overview.js') }}"></script>
+{% endblock %}

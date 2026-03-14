@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or 'LoRA Catalog v1' }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="{{ url_for('overview_page') }}">LoRA Catalog <span class="release-pill">{{ release_version }}</span></a>
+      <nav class="topnav">
+        <a href="{{ url_for('overview_page') }}" class="button nav-button">Catalog overview</a>
+        <a href="{{ url_for('registry_page') }}" class="button nav-button">Model Registry</a>
+        <a href="{{ url_for('settings_page') }}" class="button nav-button">Settings</a>
+        <a href="{{ url_for('new_lora_page') }}" class="button primary nav-button">+ New LoRA</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container page-shell">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

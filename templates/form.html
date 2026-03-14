@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% set title = 'LoRA Catalog - ' + ('Edit LoRA' if page_mode == 'edit' else 'New LoRA') %}
+{% block content %}
+<section class="panel panel-wide">
+  <div class="panel-head">
+    <div>
+      <h1>{{ 'Edit LoRA' if page_mode == 'edit' else 'New LoRA' }}</h1>
+      <p class="muted">Track identity, prompts, and model compatibility with clear family / version / variant fields.</p>
+    </div>
+    <div class="actions">
+      <a class="button ghost" href="{{ url_for('overview_page') }}">Back to overview</a>
+      {% if page_mode == 'edit' %}
+      <button id="deleteBtn" class="button danger" type="button">Delete</button>
+      {% endif %}
+      <button form="loraForm" class="button primary" type="submit">Save LoRA</button>
+    </div>
+  </div>
+
+  <div id="fetchStatus" class="fetch-status hidden"></div>
+
+  <div class="fetch-box">
+    <div>
+      <h2>Fetch helper</h2>
+      <p class="muted">Use CivitAI to prefill what it can. Then review and finish the rest manually.</p>
+    </div>
+    <button id="fetchCivitaiBtn" class="button ghost" type="button">Fetch from CivitAI</button>
+  </div>
+
+  <form id="loraForm" class="stack-form" novalidate>
+    <section class="form-section">
+      <h2>Identity</h2>
+      <div class="form-grid two">
+        <label>Display name<input id="display_name" required value="{{ lora.display_name if lora else '' }}"></label>
+        <label>Actual filename<input id="actual_filename" required value="{{ lora.actual_filename if lora else '' }}"></label>
+      </div>
+      <div class="form-grid three">
+        <label>Type<select id="type">{% for item in type_options %}<option value="{{ item }}" {% if lora and lora.type == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+        <label>Content rating<select id="content_rating">{% for item in content_options %}<option value="{{ item }}" {% if lora and lora.content_rating == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+        <label>Source<select id="source_name">{% for item in source_options %}<option value="{{ item }}" {% if lora and lora.source_name == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-grid three">
+        <label>Source URL<input id="source_url" type="url" placeholder="https://..." value="{{ lora.source_url if lora else '' }}"></label>
+        <label>Download URL<input id="download_url" type="url" placeholder="Optional direct link" value="{{ lora.download_url if lora else '' }}"></label>
+        <label>Source status<select id="source_status">{% for item in source_status_options %}<option value="{{ item }}" {% if lora and lora.source_status == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <h2>Compatibility</h2>
+      <p class="muted section-note">Family, version, and variant are stored separately so model compatibility stays explicit. Alpha 3 keeps extra compatible families like SDXL ↔ Pony, while parser rules now canonicalize messy names like flux1d and split Z-Image lines more clearly.</p>
+      <div class="form-grid four">
+        <label>Model family<select id="model_family_id"></select></label>
+        <label>Model version<select id="model_version_id"></select></label>
+        <label>Model variant<select id="model_variant_id"></select></label>
+        <label>Compatibility confidence<select id="compatibility_confidence">{% for item in confidence_options %}<option value="{{ item }}" {% if lora and lora.compatibility_confidence == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-grid three top-gap">
+        <label>Resolved target<input id="resolved_target" type="text" value="{{ lora.registry.label if lora and lora.registry else '' }}" readonly></label>
+        <label>Update status<select id="update_status">{% for item in update_status_options %}<option value="{{ item }}" {% if lora and lora.update_status == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+        <label>Last checked<input id="last_checked" type="date" value="{{ lora.last_checked if lora else '' }}"></label>
+      </div>
+      <div class="form-grid two top-gap">
+        <label>Local LoRA version<input id="local_version" value="{{ lora.local_version if lora else '' }}" placeholder="v1 / March 2026 / Unknown"></label>
+        <label>Latest known version<input id="latest_known_version" value="{{ lora.latest_known_version if lora else '' }}" placeholder="v2.1 / Unknown"></label>
+      </div>
+      <div class="top-gap">
+        <strong>Also compatible with</strong>
+        <p class="muted section-note">Optional extra model families for practical cross-compatibility, for example SDXL and Pony.</p>
+        <div id="compatibleFamiliesList" class="checkbox-chip-grid"></div>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <h2>Trigger words</h2>
+      <div class="form-grid one">
+        <label>Primary trigger<input id="primary_trigger" value="{{ lora.primary_trigger if lora else '' }}" placeholder="Main trigger if the LoRA has one"></label>
+      </div>
+      <div class="trigger-tools top-gap">
+        <input id="newTriggerInput" type="text" placeholder="Add extra trigger word or short phrase">
+        <button type="button" id="addTriggerBtn" class="button ghost">Add</button>
+        <button type="button" id="pasteTriggerBtn" class="button ghost">Paste list</button>
+      </div>
+      <div id="triggerList" class="chips" data-triggers='{{ (lora.triggers | map(attribute="trigger_text") | list if lora else []) | tojson }}'></div>
+    </section>
+
+    <section class="form-section">
+      <h2>Usage / Prompt help</h2>
+      <div class="form-grid four">
+        <label>Strength min<input id="recommended_strength_min" type="number" step="0.05" value="{{ lora.recommended_strength_min if lora and lora.recommended_strength_min is not none else '' }}"></label>
+        <label>Strength max<input id="recommended_strength_max" type="number" step="0.05" value="{{ lora.recommended_strength_max if lora and lora.recommended_strength_max is not none else '' }}"></label>
+        <label>Sweet spot<input id="strength_sweet_spot" type="number" step="0.05" value="{{ lora.strength_sweet_spot if lora and lora.strength_sweet_spot is not none else '' }}"></label>
+        <label>Strength source<select id="strength_source">{% for item in strength_source_options %}<option value="{{ item }}" {% if lora and lora.strength_source == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+      </div>
+      <div class="form-grid one">
+        <label>My preferred strength<input id="my_preferred_strength" type="number" step="0.05" value="{{ lora.my_preferred_strength if lora and lora.my_preferred_strength is not none else '' }}"></label>
+        <label>Source example prompt<textarea id="source_example_prompt" rows="5">{{ lora.source_example_prompt if lora else '' }}</textarea></label>
+        <label>Source negative prompt<textarea id="source_negative_prompt" rows="5">{{ lora.source_negative_prompt if lora else '' }}</textarea></label>
+        <label>My adapted prompt<textarea id="my_adapted_prompt" rows="5">{{ lora.my_adapted_prompt if lora else '' }}</textarea></label>
+        <label>Usage notes<textarea id="usage_notes" rows="4">{{ lora.usage_notes if lora else '' }}</textarea></label>
+        <label>Notes<textarea id="notes" rows="4">{{ lora.notes if lora else '' }}</textarea></label>
+      </div>
+      <div class="checkbox-row">
+        <label class="checkbox-wrap"><input id="favorite" type="checkbox" {% if lora and lora.favorite %}checked{% endif %}> Favorite</label>
+        <label class="checkbox-wrap"><input id="archived" type="checkbox" {% if lora and lora.archived %}checked{% endif %}> Archived</label>
+      </div>
+    </section>
+  </form>
+</section>
+
+<div id="fetchModal" class="modal hidden" aria-hidden="true">
+  <div class="modal-backdrop" data-close-modal="true"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Fetch from CivitAI</h3>
+      <button type="button" class="button ghost modal-close" id="closeFetchModalBtn">Close</button>
+    </div>
+    <p class="muted">Give a CivitAI URL. The app will fetch what it can, show what it found, and leave missing fields open for manual input.</p>
+    <label> CivitAI URL
+      <input id="fetchUrlInput" type="url" placeholder="https://civitai.com/models/...">
+    </label>
+    <div class="actions top-gap">
+      <button type="button" id="submitFetchModalBtn" class="button primary">OK, fetch it</button>
+      <button type="button" id="cancelFetchModalBtn" class="button ghost">Cancel</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="registryWarningModal" class="modal hidden" aria-hidden="true">
+  <div class="modal-backdrop" data-close-registry-warning="true"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="registryWarningTitle">Unknown model version detected</h3>
+      <button type="button" class="button ghost modal-close" id="closeRegistryWarningBtn">Close</button>
+    </div>
+    <p id="registryWarningMessage" class="muted">The imported item appears to reference a model family or version not currently in the Model Registry. Would you like to add it now?</p>
+    <div class="form-grid three top-gap">
+      <label>Family<input id="registryProposedFamily" type="text"></label>
+      <label>Version<input id="registryProposedVersion" type="text"></label>
+      <label>Variant<input id="registryProposedVariant" type="text"></label>
+    </div>
+    <div class="actions top-gap">
+      <button type="button" id="addRegistryDetectedBtn" class="button primary">Add and use</button>
+      <button type="button" id="skipRegistryDetectedBtn" class="button ghost">Skip for now</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.LORA_FORM_BOOT = {
+    mode: '{{ page_mode }}',
+    loraId: {{ lora_id if lora_id else 'null' }},
+    registry: {
+      familyId: {{ lora.model_family_id if lora and lora.model_family_id else 'null' }},
+      versionId: {{ lora.model_version_id if lora and lora.model_version_id else 'null' }},
+      variantId: {{ lora.model_variant_id if lora and lora.model_variant_id else 'null' }},
+      familyName: {{ (lora.registry.family if lora and lora.registry else 'Unknown') | tojson }},
+      versionName: {{ (lora.registry.version if lora and lora.registry else (lora.checkpoint_name if lora else 'Unknown')) | tojson }},
+      variantName: {{ (lora.registry.variant if lora and lora.registry else 'Unknown') | tojson }},
+      compatibleFamilyIds: {{ (lora.compatible_families | map(attribute='id') | list if lora else []) | tojson }}
+    }
+  };
+</script>
+<script src="{{ url_for('static', filename='form.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="panel detail-panel">
+  <div class="panel-head">
+    <div>
+      <h1>{{ lora.display_name }}</h1>
+      <p class="muted">Read-only detail view. Nothing changes here unless you click Edit LoRA.</p>
+    </div>
+    <div class="actions">
+      <a class="button ghost" href="{{ url_for('overview_page') }}">Back to overview</a>
+      <a class="button primary" href="{{ url_for('edit_page', lora_id=lora.id) }}">Edit LoRA</a>
+    </div>
+  </div>
+
+  <div class="readonly-grid two">
+    <div class="field"><span>Display name</span><strong>{{ lora.display_name }}</strong></div>
+    <div class="field"><span>Actual filename</span><strong>{{ lora.actual_filename }}</strong></div>
+    <div class="field"><span>Type</span><strong>{{ lora.type or 'Unknown' }}</strong></div>
+    <div class="field"><span>Content rating</span><strong>{{ lora.content_rating or 'Unknown' }}</strong></div>
+    <div class="field"><span>Source</span><strong>{{ lora.source_name or 'Unknown' }}</strong></div>
+    <div class="field"><span>Source status</span><strong>{{ lora.source_status or 'Unknown' }}</strong></div>
+  </div>
+
+  <section class="detail-section">
+    <h2>Links</h2>
+    <div class="readonly-grid two">
+      <div class="field"><span>Source URL</span>{% if lora.source_url %}<a class="linkish" href="{{ lora.source_url }}" target="_blank" rel="noreferrer">Open source page</a>{% else %}<strong>-</strong>{% endif %}</div>
+      <div class="field"><span>Download URL</span>{% if lora.download_url %}<a class="linkish" href="{{ lora.download_url }}" target="_blank" rel="noreferrer">Open download link</a>{% else %}<strong>-</strong>{% endif %}</div>
+    </div>
+  </section>
+
+  <section class="detail-section">
+    <h2>Compatibility</h2>
+    <div class="readonly-grid four">
+      <div class="field"><span>Model family</span><strong>{{ lora.registry.family or 'Unknown' }}</strong></div>
+      <div class="field"><span>Model version</span><strong>{{ lora.registry.version or 'Unknown' }}</strong></div>
+      <div class="field"><span>Model variant</span><strong>{{ lora.registry.variant or 'Unknown' }}</strong></div>
+      <div class="field"><span>Resolved target</span><strong>{{ lora.registry.label or 'Unknown' }}</strong></div>
+      <div class="field"><span>Compatibility confidence</span><strong>{{ lora.compatibility_confidence or 'Unknown' }}</strong></div>
+      <div class="field"><span>Also compatible with</span><strong>{% if lora.compatible_families %}{{ lora.compatible_families | map(attribute='name') | join(', ') }}{% else %}-{% endif %}</strong></div>
+      <div class="field"><span>Update status</span><strong>{{ lora.update_status or 'Unknown' }}</strong></div>
+      <div class="field"><span>Local version</span><strong>{{ lora.local_version or '-' }}</strong></div>
+      <div class="field"><span>Latest known version</span><strong>{{ lora.latest_known_version or '-' }}</strong></div>
+      <div class="field"><span>Last checked</span><strong>{{ lora.last_checked or '-' }}</strong></div>
+    </div>
+  </section>
+
+  <section class="detail-section">
+    <h2>Trigger words</h2>
+    <div class="readonly-grid one">
+      <div class="field"><span>Primary trigger</span><strong>{{ lora.primary_trigger or '-' }}</strong></div>
+      <div class="field"><span>Extra trigger words</span>
+        <div class="chips readonly-chips">
+          {% if lora.triggers %}
+            {% for trigger in lora.triggers %}
+            <span class="chip">{{ trigger.trigger_text }}</span>
+            {% endfor %}
+          {% else %}
+            <strong>-</strong>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="detail-section">
+    <h2>Usage / Prompt help</h2>
+    <div class="readonly-grid four">
+      <div class="field"><span>Strength min</span><strong>{{ lora.recommended_strength_min or '-' }}</strong></div>
+      <div class="field"><span>Strength max</span><strong>{{ lora.recommended_strength_max or '-' }}</strong></div>
+      <div class="field"><span>Sweet spot</span><strong>{{ lora.strength_sweet_spot or '-' }}</strong></div>
+      <div class="field"><span>Strength source</span><strong>{{ lora.strength_source or 'Unknown' }}</strong></div>
+      <div class="field"><span>My preferred strength</span><strong>{{ lora.my_preferred_strength or '-' }}</strong></div>
+    </div>
+    <div class="readonly-grid one top-gap">
+      <div class="field block"><span>Source example prompt</span><pre>{{ lora.source_example_prompt or '-' }}</pre></div>
+      <div class="field block"><span>Source negative prompt</span><pre>{{ lora.source_negative_prompt or '-' }}</pre></div>
+      <div class="field block"><span>My adapted prompt</span><pre>{{ lora.my_adapted_prompt or '-' }}</pre></div>
+      <div class="field block"><span>Usage notes</span><pre>{{ lora.usage_notes or '-' }}</pre></div>
+      <div class="field block"><span>Notes</span><pre>{{ lora.notes or '-' }}</pre></div>
+    </div>
+  </section>
+
+  <section class="detail-section">
+    <div class="readonly-grid two">
+      <div class="field"><span>Favorite</span><strong>{{ 'Yes' if lora.favorite else 'No' }}</strong></div>
+      <div class="field"><span>Archived</span><strong>{{ 'Yes' if lora.archived else 'No' }}</strong></div>
+    </div>
+  </section>
+</section>
+{% endblock %}

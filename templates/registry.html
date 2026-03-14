@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% set title = 'LoRA Catalog - Model Registry' %}
+{% block content %}
+<section class="panel panel-wide">
+  <div class="panel-head">
+    <div>
+      <h1>Model Registry</h1>
+      <p class="muted">Create and manage model families, versions, and variants for your LoRA catalog.<br>Add custom entries like Flux.2 Dev, Wan 2.2, LTX 2.3, or any model not included by default.</p>
+    </div>
+  </div>
+
+  <div class="registry-actions">
+    <button id="addFamilyBtn" class="button primary" type="button">+ Add family</button>
+    <button id="refreshRegistryBtn" class="button ghost" type="button">Refresh</button>
+  </div>
+
+  <div id="registryMessage" class="fetch-status hidden"></div>
+  <div id="registryTree" class="registry-tree"></div>
+</section>
+<script src="{{ url_for('static', filename='registry.js') }}"></script>
+{% endblock %}

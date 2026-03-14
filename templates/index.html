@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LoRA Catalog v1</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>LoRA Catalog</h1>
+        <button id="newLoraBtn" class="primary">+ New LoRA</button>
+      </div>
+
+      <div class="filters card">
+        <input id="searchInput" type="search" placeholder="Search name, filename, trigger, notes...">
+        <div class="grid-2 compact">
+          <select id="filterBaseFamily">
+            <option value="">All families</option>
+            {% for family in base_families.keys() %}
+            <option value="{{ family }}">{{ family }}</option>
+            {% endfor %}
+          </select>
+
+          <select id="filterContentRating">
+            <option value="">All content</option>
+            {% for item in content_options %}
+            <option value="{{ item }}">{{ item }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <label class="checkbox-row"><input type="checkbox" id="filterFavorites"> Favorites only</label>
+        <label class="checkbox-row"><input type="checkbox" id="showArchived"> Show archived</label>
+        <div class="sidebar-actions compact-actions">
+          <button type="button" id="exportCsvBtn" class="ghost">Export CSV</button>
+          <button type="button" id="refreshOverviewBtn" class="ghost">Refresh overview</button>
+        </div>
+      </div>
+
+      <div class="card stats-card">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Total</span>
+            <strong id="statTotal">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Visible</span>
+            <strong id="statVisible">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Favorites</span>
+            <strong id="statFavorites">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">NSFW+</span>
+            <strong id="statNsfw">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="loraList" class="lora-list"></div>
+    </aside>
+
+    <main class="main-panel">
+      <section class="card overview-card">
+        <div class="panel-header overview-header">
+          <div>
+            <h2>Catalog overview</h2>
+            <p class="muted">Quick table of the currently filtered LoRAs. Click a row to edit it.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="exportCsvBtnTop" class="ghost">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="overview-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Family</th>
+                <th>Checkpoint</th>
+                <th>Type</th>
+                <th>Content</th>
+                <th>Version</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody id="overviewTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <form id="loraForm" class="card form-card">
+        <div class="panel-header">
+          <div>
+            <h2 id="formTitle">New LoRA</h2>
+            <p class="muted">v1 release focused on cataloging, tracking, prompt help, and structured model compatibility.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="deleteBtn" class="danger ghost hidden">Delete</button>
+            <button type="submit" class="primary">Save</button>
+          </div>
+        </div>
+
+        <input type="hidden" id="loraId">
+
+        <section>
+          <h3>Identity</h3>
+          <div class="grid-2">
+            <label>
+              Display name
+              <input id="display_name" required>
+            </label>
+            <label>
+              Actual filename
+              <input id="actual_filename" required>
+            </label>
+          </div>
+
+          <div class="grid-3">
+            <label>
+              Type
+              <select id="type">
+                {% for item in type_options %}
+                <option value="{{ item }}">{{ item }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              Content rating
+              <select id="content_rating">
+                {% for item in content_options %}
+                <option value="{{ item }}">{{ item }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              Source
+              <select id="source_name">
+                {% for item in source_options %}
+                <option value="{{ item }}">{{ item }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-3">
+            <label>
+              Source URL
+              <input id="source_url" type="url" placeholder="https://...">
+            </label>
+            <label>
+              Download URL
+              <input id="download_url" type="url" placeholder="Optional direct link">
+            </label>
+            <label>
+              Source status
+              <input id="source_status" placeholder="Active / Broken / Removed / Unknown">
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3>Compatibility</h3>
+          <div class="grid-4">
+            <label>
+              Base family
+              <select id="base_family">
+                {% for family in base_families.keys() %}
+                <option value="{{ family }}">{{ family }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              Checkpoint
+              <select id="checkpoint_name"></select>
+            </label>
+            <label>
+              Confidence
+              <select id="compatibility_confidence">
+                {% for item in confidence_options %}
+                <option value="{{ item }}">{{ item }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              Update status
+              <select id="update_status">
+                {% for item in update_status_options %}
+                <option value="{{ item }}">{{ item }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-3">
+            <label>
+              Local version
+              <input id="local_version" placeholder="v1 / March 2026 / Unknown">
+            </label>
+            <label>
+              Latest known version
+              <input id="latest_known_version" placeholder="v2.1 / unknown">
+            </label>
+            <label>
+              Last checked
+              <input id="last_checked" type="date">
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3>Trigger words</h3>
+          <div class="grid-1">
+            <label>
+              Primary trigger
+              <input id="primary_trigger" placeholder="Main trigger if the LoRA has one">
+            </label>
+          </div>
+          <div class="trigger-tools">
+            <input id="newTriggerInput" placeholder="Type a trigger word and press Add or Enter">
+            <button type="button" id="addTriggerBtn" class="ghost">+ Add trigger word</button>
+            <button type="button" id="pasteTriggerBtn" class="ghost">Paste trigger list</button>
+          </div>
+          <div id="triggerList" class="chips"></div>
+        </section>
+
+        <section>
+          <h3>Usage / Prompt Help</h3>
+          <div class="grid-4">
+            <label>
+              Strength min
+              <input id="recommended_strength_min" type="number" step="0.05" min="0">
+            </label>
+            <label>
+              Strength max
+              <input id="recommended_strength_max" type="number" step="0.05" min="0">
+            </label>
+            <label>
+              Sweet spot
+              <input id="strength_sweet_spot" type="number" step="0.05" min="0">
+            </label>
+            <label>
+              Strength source
+              <select id="strength_source">
+                {% for item in strength_source_options %}
+                <option value="{{ item }}">{{ item }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-1">
+            <label>
+              My preferred strength
+              <input id="my_preferred_strength" type="number" step="0.05" min="0">
+            </label>
+          </div>
+
+          <div class="grid-1">
+            <label>
+              Source example prompt
+              <textarea id="source_example_prompt" rows="4" placeholder="Great place to capture how the LoRA is meant to be used"></textarea>
+            </label>
+            <label>
+              Source negative prompt
+              <textarea id="source_negative_prompt" rows="3"></textarea>
+            </label>
+            <label>
+              My adapted prompt
+              <textarea id="my_adapted_prompt" rows="4"></textarea>
+            </label>
+            <label>
+              Usage notes
+              <textarea id="usage_notes" rows="3" placeholder="Works best for close-ups, drifts above 1.0, good for skin detail..."></textarea>
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h3>Notes</h3>
+          <label>
+            General notes
+            <textarea id="notes" rows="4"></textarea>
+          </label>
+          <div class="checkbox-group">
+            <label class="checkbox-row"><input type="checkbox" id="favorite"> Favorite</label>
+            <label class="checkbox-row"><input type="checkbox" id="archived"> Archived</label>
+          </div>
+        </section>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    window.APP_CONFIG = {{ {
+      'baseFamilies': base_families,
+      'typeOptions': type_options,
+      'contentOptions': content_options,
+      'sourceOptions': source_options,
+      'confidenceOptions': confidence_options,
+      'strengthSourceOptions': strength_source_options,
+      'updateStatusOptions': update_status_options
+    } | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
